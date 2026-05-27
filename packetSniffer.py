@@ -1,9 +1,9 @@
-# Import for raw socket data and Ips, unpacks it, and gives a timestamp on each
+# Import for raw socket data and IPs, unpacks it, and gives a timestamp on each
 import socket
 import struct
 import datetime
 
-#pares the IP header from the raw data packet
+# parses the IP header from the raw data packet
 def parse_ip_header(data):
     ip_header= struct.unpack("!BBHHHBBH4s4s", data[:20])
     protocol= ip_header[6]
@@ -11,11 +11,12 @@ def parse_ip_header(data):
     dest_ip= socket.inet_ntoa(ip_header[9])
     return protocol, source_ip, dest_ip
 
+#Reads raw bites and shows the port num
 def parse_ports(data):
     source_port, dest_port= struct.unpack ("!HH", data[20:24])
     return source_port,dest_port
 
-# The look up table 
+# The look-up table 
 def get_protocol_name(protocol_num):
     protocols= {
         1:"ICMP",
@@ -24,6 +25,7 @@ def get_protocol_name(protocol_num):
     }
     return protocols.get(protocol_num, "OTHER")
 
+# How the information is going to be displayed
 def display_packet(packet_num, timestamp, protocol_name, source_ip, dest_ip, source_port, dest_port):
     print(f"===================")
     print(f"  Packet#{packet_num} |  {timestamp}  ")
@@ -35,7 +37,7 @@ def display_packet(packet_num, timestamp, protocol_name, source_ip, dest_ip, sou
     print(f"Dest Port:   {dest_port} ")
     print(f"==================")
 
-# this makes the packet sniffer sniffer
+# this makes the packet sniffer
 def create_sniffer():
     sniffer= socket.socket(socket.AF_INET, socket.SOCK_RAW, socket.IPPROTO_IP)
     host = socket.gethostbyname(socket.gethostname())
@@ -44,6 +46,7 @@ def create_sniffer():
     sniffer.ioctl(socket.SIO_RCVALL, socket.RCVALL_ON)
     return sniffer
 
+# How the capture process starts
 def start_capture(protocol_filter, packet_limit):
     counter = 0
     sniffer = create_sniffer()
@@ -70,9 +73,10 @@ protocol_filter = input("Filter by protocol (TCP/UDP/ICMP/ALL): ")
 
 packet_limit= int(input("How many packets do you want to see? "))
 
-# Prints a error if the packet limit is under 1
+# Prints an error if the packet limit is under 1
 if packet_limit < 1:
     print("Error: The limit is too low")
     exit()
 
+# bring it all together
 start_capture(protocol_filter, packet_limit)
