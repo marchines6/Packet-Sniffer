@@ -1,0 +1,78 @@
+# Import for raw socket data and Ips, unpacks it, and gives a timestamp on each
+import socket
+import struct
+import datetime
+
+#pares the IP header from the raw data packet
+def parse_ip_header(data):
+    ip_header= struct.unpack("!BBHHHBBH4s4s", data[:20])
+    protocol= ip_header[6]
+    source_ip= socket.inet_ntoa(ip_header[8])
+    dest_ip= socket.inet_ntoa(ip_header[9])
+    return protocol, source_ip, dest_ip
+
+def parse_ports(data):
+    source_port, dest_port= struct.unpack ("!HH", data[20:24])
+    return source_port,dest_port
+
+# The look up table 
+def get_protocol_name(protocol_num):
+    protocols= {
+        1:"ICMP",
+        6:"TCP",
+        17:"UDP"
+    }
+    return protocols.get(protocol_num, "OTHER")
+
+def display_packet(packet_num, timestamp, protocol_name, source_ip, dest_ip, source_port, dest_port):
+    print(f"===================")
+    print(f"  Packet#{packet_num} |  {timestamp}  ")
+    print(f"===================")
+    print(f"Protocol:  {protocol_name}  ")
+    print(f"Source IP:    {source_ip} ")
+    print(f"Destination IP: {dest_ip}")
+    print(f"Source Port:    {source_port} ")
+    print(f"Dest Port:   {dest_port} ")
+    print(f"==================")
+
+# this makes the packet sniffer sniffer
+def create_sniffer():
+    sniffer= socket.socket(socket.AF_INET, socket.SOCK_RAW, socket.IPPROTO_IP)
+    host = socket.gethostbyname(socket.gethostname())
+    sniffer.bind((host, 0))
+    sniffer.setsockopt(socket.IPPROTO_IP, socket.IP_HDRINCL, 1)
+    sniffer.ioctl(socket.SIO_RCVALL, socket.RCVALL_ON)
+    return sniffer
+
+def start_capture(protocol_filter, packet_limit):
+    counter = 0
+    sniffer = create_sniffer()
+    print(f"Sniffer started on {socket.gethostbyname(socket.gethostname())} — waiting for packets...")
+    while counter < packet_limit:
+        raw_packet, addr= sniffer.recvfrom(65565)
+        protocol_num, source_ip, dest_ip = parse_ip_header (raw_packet)
+        protocol_name= get_protocol_name (protocol_num)
+        if protocol_filter != "ALL" and protocol_filter != protocol_name:
+            continue
+        source_port, dest_port =parse_ports(raw_packet)
+        timestamp= datetime.datetime.now().strftime("%H:%M:%S")
+        display_packet(counter +1, timestamp, protocol_name, source_ip, dest_ip,source_port, dest_port)
+        counter += 1
+  
+        
+
+
+
+
+
+#Input buttons for the protocol filter and packet limit.
+protocol_filter = input("Filter by protocol (TCP/UDP/ICMP/ALL): ")
+
+packet_limit= int(input("How many packets do you want to see? "))
+
+# Prints a error if the packet limit is under 1
+if packet_limit < 1:
+    print("Error: The limit is too low")
+    exit()
+
+start_capture(protocol_filter, packet_limit)
