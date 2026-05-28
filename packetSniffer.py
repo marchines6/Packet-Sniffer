@@ -2,6 +2,7 @@
 import socket
 import struct
 import datetime
+import csv
 
 # parses the IP header from the raw data packet
 def parse_ip_header(data):
@@ -37,6 +38,16 @@ def display_packet(packet_num, timestamp, protocol_name, source_ip, dest_ip, sou
     print(f"Dest Port:   {dest_port} ")
     print(f"==================")
 
+def log_to_csv(timestamp,protocol_name, source_ip, dest_ip, source_port, dest_port, alert):
+    with open("packet_log.csv","a", newline="") as f:
+        writer=csv.writer(f)
+        writer.writerow([timestamp, protocol_name, source_ip, dest_ip, source_port,dest_port, alert ])
+        print("Logging to: ", open("packet_log.csv", "a").name)
+           
+
+
+
+
 # this makes the packet sniffer
 def create_sniffer():
     sniffer= socket.socket(socket.AF_INET, socket.SOCK_RAW, socket.IPPROTO_IP)
@@ -45,6 +56,11 @@ def create_sniffer():
     sniffer.setsockopt(socket.IPPROTO_IP, socket.IP_HDRINCL, 1)
     sniffer.ioctl(socket.SIO_RCVALL, socket.RCVALL_ON)
     return sniffer
+
+def check_suspicious_port(dest_port):
+    if dest_port in [4444,1337,8080,23,445,3389]:
+        print(f"ALERT: Suspicious port decteted- Port {dest_port} is open")
+
 
 # How the capture process starts
 def start_capture(protocol_filter, packet_limit):
@@ -60,6 +76,11 @@ def start_capture(protocol_filter, packet_limit):
         source_port, dest_port =parse_ports(raw_packet)
         timestamp= datetime.datetime.now().strftime("%H:%M:%S")
         display_packet(counter +1, timestamp, protocol_name, source_ip, dest_ip,source_port, dest_port)
+        check_suspicious_port(dest_port)
+        alert= "YES" if dest_port in [4444,1337,8080,23,445,3389] else "NO"
+        if alert== "Yes":
+            check_suspicious_port(dest_port)
+        log_to_csv(timestamp, protocol_name, source_ip, dest_ip, source_port, dest_port, alert)    
         counter += 1
   
         
