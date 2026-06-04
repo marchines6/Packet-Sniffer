@@ -12,6 +12,15 @@ def parse_ip_header(data):
     dest_ip= socket.inet_ntoa(ip_header[9])
     return protocol, source_ip, dest_ip
 
+def resolve_hostname(ip):
+    try:
+        hostname= socket.gethostbyaddr(ip)[0]
+        return hostname
+    
+    except:
+        return ip
+    
+
 #Reads raw bites and shows the port num
 def parse_ports(data):
     source_port, dest_port= struct.unpack ("!HH", data[20:24])
@@ -28,13 +37,14 @@ def get_protocol_name(protocol_num):
     
 
 # How the information is going to be displayed
-def display_packet(packet_num, timestamp, protocol_name, source_ip, dest_ip, source_port, dest_port):
+def display_packet(packet_num, timestamp, protocol_name, source_ip, dest_ip, source_port, dest_port,hostname):
     print(f"===================")
     print(f"  Packet#{packet_num} |  {timestamp}  ")
     print(f"===================")
     print(f"Protocol: {protocol_name}  ")
     print(f"Source IP: {source_ip} ")
     print(f"Destination IP: {dest_ip}")
+    print(f"Host Name:  {hostname}")
     print(f"Source Port: {source_port} ")
     print(f"Dest Port: {dest_port} ")
     print(f"==================")
@@ -87,7 +97,8 @@ def start_capture(protocol_filter, packet_limit):
             continue
         source_port, dest_port =parse_ports(raw_packet)
         timestamp= datetime.datetime.now().strftime("%H:%M:%S")
-        display_packet(counter +1, timestamp, protocol_name, source_ip, dest_ip,source_port, dest_port)
+        hostname=resolve_hostname(dest_ip)
+        display_packet(counter +1, timestamp, protocol_name, source_ip, dest_ip,source_port, dest_port,hostname)
         alert= "YES" if dest_port in [4444,1337,8080,23,445,3389] else "NO"
         if alert== "YES":
             check_suspicious_port(dest_port)
@@ -111,6 +122,18 @@ def start_capture(protocol_filter, packet_limit):
 
 #Input buttons for the protocol filter and packet limit.
 protocol_filter = input("Filter by protocol (TCP/UDP/ICMP/ALL): ")
+
+packet_limit= int(input("How many packets do you want to see? "))
+
+ip_filtering= input("Would you like to filter the IP's? ")
+# Prints an error if the packet limit is under 1
+if packet_limit < 1:
+    print("Error: The limit is too low")
+    exit()
+
+# bring it all together
+start_capture(protocol_filter, packet_limit)
+
 
 packet_limit= int(input("How many packets do you want to see? "))
 
